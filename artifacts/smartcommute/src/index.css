@@ -55,6 +55,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* ── Light theme ─────────────────────────────────────────────── */
 :root {
   --button-outline: rgba(0,0,0,.10);
   --badge-outline: rgba(0,0,0,.05);
@@ -118,34 +119,75 @@
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l - 8) / alpha);
 }
 
+/* ── Dark theme ──────────────────────────────────────────────── */
+.dark {
+  --button-outline: rgba(255,255,255,.10);
+  --badge-outline: rgba(255,255,255,.06);
+  --elevate-1: rgba(255,255,255,.03);
+  --elevate-2: rgba(255,255,255,.07);
+
+  --background: 222 47% 8%;
+  --foreground: 213 40% 92%;
+  --border: 222 28% 18%;
+  --input: 222 28% 18%;
+  --ring: 182 41% 52%;
+
+  --card: 222 40% 11%;
+  --card-foreground: 213 40% 92%;
+  --card-border: 222 28% 20%;
+
+  --popover: 222 40% 11%;
+  --popover-foreground: 213 40% 92%;
+  --popover-border: 222 28% 20%;
+
+  --primary: 182 41% 52%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 20 30% 18%;
+  --secondary-foreground: 20 80% 80%;
+
+  --muted: 222 30% 14%;
+  --muted-foreground: 215 18% 55%;
+
+  --accent: 207 50% 22%;
+  --accent-foreground: 207 80% 80%;
+
+  --destructive: 0 62% 48%;
+  --destructive-foreground: 0 0% 100%;
+
+  --chart-1: 182 41% 55%;
+  --chart-2: 20 70% 62%;
+  --chart-3: 207 70% 62%;
+  --chart-4: 270 50% 62%;
+  --chart-5: 140 50% 55%;
+}
+
 @layer base {
   * {
     @apply border-border;
   }
-
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
 
-/* Leaflet overrides */
+/* ── Leaflet overrides ───────────────────────────────────────── */
 .leaflet-container {
   font-family: var(--app-font-sans);
   z-index: 0;
 }
-
 .leaflet-control-zoom {
   border: none !important;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.12) !important;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.18) !important;
 }
-
 .leaflet-control-zoom a {
   border-radius: 8px !important;
   border: none !important;
-  color: hsl(215 25% 15%) !important;
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
 }
 
-/* Glass panel effect */
+/* ── Glass panel ─────────────────────────────────────────────── */
 .glass-panel {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
@@ -153,21 +195,13 @@
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
 }
-
-.glass-panel-dark {
-  background: rgba(15, 23, 42, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+.dark .glass-panel {
+  background: rgba(15, 23, 42, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* Route line styles */
-.route-line-fastest { stroke: #3B82F6; }
-.route-line-cheapest { stroke: #F59E0B; }
-.route-line-eco { stroke: #10B981; }
-
-/* Custom scrollbar */
+/* ── Scrollbar ───────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: hsl(213 30% 88%); border-radius: 2px; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 2px; }

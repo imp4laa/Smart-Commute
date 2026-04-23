@@ -139,8 +139,8 @@ export function MapView({
 
   return (
     <MapContainer
-      center={center ?? [19.076, 72.877]}
-      zoom={13}
+      center={center ?? [20.5937, 78.9629]}
+      zoom={center ? 13 : 5}
       style={{ width: "100%", height: "100%" }}
       zoomControl={true}
     >
