@@ -13,11 +13,12 @@ import {
   FootprintsIcon, Bus, TrainFront, Bike, Car, Plane, Ship, Bolt, Layers,
 } from "lucide-react";
 import { formatDuration, formatDistance, formatCarbon, cn } from "@/lib/utils";
+import { useCity } from "@/contexts";
 
 const routeTypeConfig = {
-  fastest:     { icon: Zap,        label: "Fastest",  color: "#3B82F6", bg: "bg-blue-50",    text: "text-blue-700",   border: "border-blue-200" },
-  cheapest:    { icon: DollarSign, label: "Cheapest", color: "#F59E0B", bg: "bg-amber-50",   text: "text-amber-700",  border: "border-amber-200" },
-  eco_friendly:{ icon: Leaf,       label: "Eco",      color: "#10B981", bg: "bg-emerald-50", text: "text-emerald-700",border: "border-emerald-200" },
+  fastest:      { icon: Zap,        label: "Fastest",  color: "#3B82F6", bg: "bg-blue-50",    text: "text-blue-700",    border: "border-blue-200" },
+  cheapest:     { icon: DollarSign, label: "Cheapest", color: "#F59E0B", bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200" },
+  eco_friendly: { icon: Leaf,       label: "Eco",      color: "#10B981", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
 };
 
 type TransportMode =
@@ -25,17 +26,17 @@ type TransportMode =
   | "bus" | "metro" | "local_train" | "express_train" | "flight" | "ferry";
 
 const MODE_META: Record<TransportMode, { icon: React.ElementType; label: string; color: string; bg: string }> = {
-  walk:         { icon: FootprintsIcon, label: "Walk",    color: "#6B7280", bg: "#F3F4F6" },
-  cycle:        { icon: Bike,          label: "Cycle",   color: "#10B981", bg: "#ECFDF5" },
-  e_scooter:    { icon: Bolt,          label: "Scooter", color: "#8B5CF6", bg: "#F5F3FF" },
-  auto:         { icon: Car,           label: "Auto",    color: "#F59E0B", bg: "#FFFBEB" },
-  cab:          { icon: Car,           label: "Cab",     color: "#EF4444", bg: "#FEF2F2" },
-  bus:          { icon: Bus,           label: "Bus",     color: "#3B82F6", bg: "#EFF6FF" },
-  metro:        { icon: TrainFront,    label: "Metro",   color: "#8B5CF6", bg: "#F5F3FF" },
-  local_train:  { icon: TrainFront,    label: "Train",   color: "#0EA5E9", bg: "#F0F9FF" },
-  express_train:{ icon: TrainFront,    label: "Express", color: "#DC2626", bg: "#FEF2F2" },
-  flight:       { icon: Plane,         label: "Flight",  color: "#1D4ED8", bg: "#EFF6FF" },
-  ferry:        { icon: Ship,          label: "Ferry",   color: "#0D9488", bg: "#F0FDFA" },
+  walk:          { icon: FootprintsIcon, label: "Walk",    color: "#6B7280", bg: "#F3F4F6" },
+  cycle:         { icon: Bike,          label: "Cycle",   color: "#10B981", bg: "#ECFDF5" },
+  e_scooter:     { icon: Bolt,          label: "Scooter", color: "#8B5CF6", bg: "#F5F3FF" },
+  auto:          { icon: Car,           label: "Auto",    color: "#F59E0B", bg: "#FFFBEB" },
+  cab:           { icon: Car,           label: "Cab",     color: "#EF4444", bg: "#FEF2F2" },
+  bus:           { icon: Bus,           label: "Bus",     color: "#3B82F6", bg: "#EFF6FF" },
+  metro:         { icon: TrainFront,    label: "Metro",   color: "#8B5CF6", bg: "#F5F3FF" },
+  local_train:   { icon: TrainFront,    label: "Train",   color: "#0EA5E9", bg: "#F0F9FF" },
+  express_train: { icon: TrainFront,    label: "Express", color: "#DC2626", bg: "#FEF2F2" },
+  flight:        { icon: Plane,         label: "Flight",  color: "#1D4ED8", bg: "#EFF6FF" },
+  ferry:         { icon: Ship,          label: "Ferry",   color: "#0D9488", bg: "#F0FDFA" },
 };
 
 const MAP_STYLES: { id: MapStyle; label: string; desc: string }[] = [
@@ -44,26 +45,34 @@ const MAP_STYLES: { id: MapStyle; label: string; desc: string }[] = [
   { id: "dark",     label: "Dark",     desc: "Night mode" },
 ];
 
-interface RouteLeg {
-  mode: TransportMode; description: string;
-  duration: number; distanceKm: number; fareLabel: string;
-}
+interface RouteLeg { mode: TransportMode; description: string; duration: number; distanceKm: number; fareLabel: string }
 
 export default function Home() {
-  const [origin, setOrigin]           = useState("");
-  const [destination, setDestination] = useState("");
+  const { city } = useCity();
+  const [origin, setOrigin]             = useState("");
+  const [destination, setDestination]   = useState("");
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [expandedLeg, setExpandedLeg]     = useState<string | null>(null);
-  const [showResults, setShowResults]     = useState(false);
+  const [expandedLeg, setExpandedLeg]   = useState<string | null>(null);
+  const [showResults, setShowResults]   = useState(false);
   const [showStylePicker, setShowStylePicker] = useState(false);
-  const [mapStyle, setMapStyle]           = useState<MapStyle>("standard");
-  const [fromCoords, setFromCoords]       = useState<{ lat: number; lng: number } | undefined>();
-  const [toCoords, setToCoords]           = useState<{ lat: number; lng: number } | undefined>();
+  const [mapStyle, setMapStyle]         = useState<MapStyle>("standard");
+  const [fromCoords, setFromCoords]     = useState<{ lat: number; lng: number } | undefined>();
+  const [toCoords, setToCoords]         = useState<{ lat: number; lng: number } | undefined>();
+  const [showTransit, setShowTransit]   = useState(false);
 
   const { data: reports } = useGetReports(undefined, { query: { queryKey: getGetReportsQueryKey() } });
-  const { data: vehicles } = useGetTransitVehicles({
-    query: { queryKey: getGetTransitVehiclesQueryKey(), refetchInterval: 5000 },
+
+  // Transit vehicles only fetched + shown when the live toggle is ON
+  const { data: allVehicles } = useGetTransitVehicles({
+    query: {
+      queryKey: [...getGetTransitVehiclesQueryKey(), showTransit],
+      refetchInterval: showTransit ? 5000 : false,
+      enabled: showTransit,
+    },
   });
+  // Filter to selected city client-side
+  const vehicles = allVehicles?.filter((v: any) => v.city === city.name) ?? [];
+
   const optimizeRoute = useOptimizeRoute();
 
   const handleSearch = useCallback(() => {
@@ -74,22 +83,19 @@ export default function Home() {
         onSuccess: (data: any) => {
           setShowResults(true);
           if (data.routes?.[0]) setSelectedRoute(data.routes[0].id);
-          if (data.fromCoords) setFromCoords(data.fromCoords);
-          if (data.toCoords)   setToCoords(data.toCoords);
+          if (data.fromCoords)  setFromCoords(data.fromCoords);
+          if (data.toCoords)    setToCoords(data.toCoords);
         },
       }
     );
   }, [origin, destination, optimizeRoute]);
 
-  const routes = optimizeRoute.data?.routes ?? [];
+  const routes    = optimizeRoute.data?.routes ?? [];
   const routeData = optimizeRoute.data as any;
 
   const handleClear = () => {
-    setShowResults(false);
-    setSelectedRoute(null);
-    setFromCoords(undefined);
-    setToCoords(undefined);
-    setExpandedLeg(null);
+    setShowResults(false); setSelectedRoute(null);
+    setFromCoords(undefined); setToCoords(undefined); setExpandedLeg(null);
   };
 
   return (
@@ -97,7 +103,7 @@ export default function Home() {
       {/* Map */}
       <div className="absolute inset-0">
         <MapView
-          vehicles={vehicles ?? []}
+          vehicles={showTransit ? (vehicles ?? []) : []}
           reports={(reports ?? []).slice(0, 30) as any}
           routes={routes as any}
           selectedRoute={selectedRoute}
@@ -107,7 +113,7 @@ export default function Home() {
         />
       </div>
 
-      {/* ── Search panel ───────────────────────────────── */}
+      {/* ── Search panel ────────────────────────────────────── */}
       <div className="absolute top-4 left-4 right-4 z-[999]">
         <div className="glass-panel rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-1">
@@ -118,7 +124,7 @@ export default function Home() {
               value={origin}
               onChange={e => setOrigin(e.target.value)}
               placeholder="From — city, landmark or address"
-              className="flex-1 text-sm bg-transparent outline-none placeholder:text-muted-foreground"
+              className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
               onKeyDown={e => e.key === "Enter" && handleSearch()}
             />
           </div>
@@ -131,7 +137,7 @@ export default function Home() {
               value={destination}
               onChange={e => setDestination(e.target.value)}
               placeholder="To — city, landmark or address"
-              className="flex-1 text-sm bg-transparent outline-none placeholder:text-muted-foreground"
+              className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
               onKeyDown={e => e.key === "Enter" && handleSearch()}
             />
             <button
@@ -144,7 +150,6 @@ export default function Home() {
             </button>
           </div>
 
-          {/* Distance + weather row */}
           {routeData?.distanceKm && (
             <div className="mt-2 pt-2 border-t border-border flex items-center gap-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">{routeData.distanceKm.toLocaleString()} km</span>
@@ -156,7 +161,6 @@ export default function Home() {
               )}
             </div>
           )}
-
           {optimizeRoute.isError && (
             <div className="mt-2 pt-2 border-t border-border text-xs text-destructive">
               Could not find one or both locations — try adding a city or country name.
@@ -165,15 +169,23 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Live vehicles badge ─────────────────────────── */}
+      {/* ── Live transit toggle ──────────────────────────────── */}
       <div className="absolute top-4 right-4 z-[998] mt-[120px]">
-        <div className="glass-panel rounded-xl px-3 py-2 flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-medium">{vehicles?.length ?? 0} live</span>
-        </div>
+        <button
+          onClick={() => setShowTransit(v => !v)}
+          className={cn(
+            "glass-panel rounded-xl px-3 py-2 flex items-center gap-2 transition-all",
+            showTransit ? "ring-2 ring-primary/60 bg-primary/10" : "hover:bg-white/80"
+          )}
+        >
+          <div className={cn("w-2 h-2 rounded-full transition-all", showTransit ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground")} />
+          <span className="text-xs font-medium">
+            {showTransit ? `${vehicles?.length ?? 0} live` : "Transit"}
+          </span>
+        </button>
       </div>
 
-      {/* ── Map style picker button ─────────────────────── */}
+      {/* ── Map style picker ─────────────────────────────────── */}
       <div className="absolute top-4 right-4 z-[998] mt-[164px]">
         <div className="relative">
           <button
@@ -186,19 +198,15 @@ export default function Home() {
             <Layers size={14} className="text-primary" />
             <span className="text-xs font-medium capitalize">{mapStyle}</span>
           </button>
-
           {showStylePicker && (
             <div className="absolute right-0 top-full mt-1 glass-panel rounded-xl overflow-hidden shadow-lg min-w-[140px]">
               {MAP_STYLES.map(s => (
                 <button
                   key={s.id}
                   onClick={() => { setMapStyle(s.id); setShowStylePicker(false); }}
-                  className={cn(
-                    "w-full text-left px-3 py-2.5 text-xs transition-all hover:bg-muted/60",
-                    mapStyle === s.id && "bg-primary/10 text-primary font-semibold"
-                  )}
+                  className={cn("w-full text-left px-3 py-2.5 text-xs transition-all hover:bg-muted/60", mapStyle === s.id && "bg-primary/10 text-primary font-semibold")}
                 >
-                  <div className="font-medium">{s.label}</div>
+                  <div className="font-medium text-foreground">{s.label}</div>
                   <div className="text-muted-foreground text-[10px]">{s.desc}</div>
                 </button>
               ))}
@@ -207,35 +215,27 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Route results panel ─────────────────────────── */}
+      {/* ── Route results panel ──────────────────────────────── */}
       {showResults && routes.length > 0 && (
         <div className="absolute bottom-20 left-4 right-4 z-[999] max-h-[60vh] overflow-y-auto">
           <div className="glass-panel rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <div className="text-sm font-semibold truncate max-w-[85%]">
-                {origin} → {destination}
-              </div>
-              <button onClick={handleClear} className="text-muted-foreground hover:text-foreground flex-shrink-0">
-                <X size={16} />
-              </button>
+              <div className="text-sm font-semibold truncate max-w-[85%] text-foreground">{origin} → {destination}</div>
+              <button onClick={handleClear} className="text-muted-foreground hover:text-foreground flex-shrink-0"><X size={16} /></button>
             </div>
 
             <div className="space-y-2">
               {routes.map(route => {
                 const config = routeTypeConfig[route.type as keyof typeof routeTypeConfig];
                 if (!config) return null;
-                const Icon = config.icon;
+                const Icon        = config.icon;
                 const isSelected  = selectedRoute === route.id;
-                const isExpanded  = expandedLeg  === route.id;
+                const isExpanded  = expandedLeg   === route.id;
                 const legs: RouteLeg[] = (route as any).legs ?? [];
                 const fareFormatted    = (route as any).fareFormatted;
 
                 return (
-                  <div
-                    key={route.id}
-                    className={cn("rounded-xl border transition-all", isSelected ? `${config.bg} ${config.border} border` : "border-border bg-white/60")}
-                  >
-                    {/* Header */}
+                  <div key={route.id} className={cn("rounded-xl border transition-all", isSelected ? `${config.bg} ${config.border} border` : "border-border bg-background/60")}>
                     <button
                       onClick={() => { setSelectedRoute(route.id); setExpandedLeg(isExpanded ? null : route.id); }}
                       className="w-full flex items-center gap-3 p-3 text-left"
@@ -250,18 +250,14 @@ export default function Home() {
                           <span className="text-xs text-muted-foreground">·</span>
                           <span className="text-xs text-muted-foreground">{formatDistance(route.distance)}</span>
                         </div>
-                        {/* Mode chips */}
                         <div className="flex items-center gap-0.5 mt-1 flex-wrap">
                           {legs.map((leg, i) => {
-                            const meta = MODE_META[leg.mode] ?? MODE_META.bus;
+                            const meta  = MODE_META[leg.mode] ?? MODE_META.bus;
                             const MIcon = meta.icon;
                             return (
                               <span key={i} className="flex items-center gap-0.5">
                                 {i > 0 && <ChevronRight size={8} className="text-muted-foreground" />}
-                                <span
-                                  className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full"
-                                  style={{ background: meta.bg, color: meta.color }}
-                                >
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: meta.bg, color: meta.color }}>
                                   <MIcon size={9} />{meta.label}
                                 </span>
                               </span>
@@ -270,16 +266,15 @@ export default function Home() {
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <div className="text-xs font-semibold">{fareFormatted ?? `₹${route.fare?.cab ?? 0}`}</div>
+                        <div className="text-xs font-semibold text-foreground">{fareFormatted ?? `₹${route.fare?.cab ?? 0}`}</div>
                         <div className={cn("text-[10px] mt-0.5", config.text)}>{isExpanded ? "▲" : "▼ steps"}</div>
                       </div>
                     </button>
 
-                    {/* Expanded leg steps */}
                     {isExpanded && legs.length > 0 && (
                       <div className="px-3 pb-3 space-y-2 border-t border-border/40 pt-2">
                         {legs.map((leg, i) => {
-                          const meta = MODE_META[leg.mode] ?? MODE_META.bus;
+                          const meta  = MODE_META[leg.mode] ?? MODE_META.bus;
                           const MIcon = meta.icon;
                           return (
                             <div key={i} className="flex items-start gap-3">
@@ -290,7 +285,7 @@ export default function Home() {
                                 {i < legs.length - 1 && <div className="w-px flex-1 min-h-[16px] bg-border mt-1" />}
                               </div>
                               <div className="flex-1 pb-1">
-                                <div className="text-xs font-medium leading-snug">{leg.description}</div>
+                                <div className="text-xs font-medium text-foreground leading-snug">{leg.description}</div>
                                 <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-2">
                                   <span>{leg.duration} min</span>
                                   {leg.distanceKm > 0 && <><span>·</span><span>{leg.distanceKm.toFixed(1)} km</span></>}
@@ -300,7 +295,6 @@ export default function Home() {
                             </div>
                           );
                         })}
-                        {/* Carbon + congestion */}
                         <div className="flex items-center gap-3 text-[10px] text-muted-foreground pt-1 border-t border-border/40">
                           <span className="flex items-center gap-1"><Leaf size={10} className="text-emerald-500" />{formatCarbon(route.carbonFootprint)}</span>
                           <span className="capitalize">Traffic: {route.congestion}</span>
@@ -315,35 +309,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── SOS + Share ─────────────────────────────────── */}
-      <div className="absolute bottom-24 right-4 z-[999] flex flex-col gap-2">
-        <button
-          onClick={() => alert("SOS alert sent! Emergency services notified.")}
-          className="w-12 h-12 rounded-full bg-destructive text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
-        >
-          <Phone size={20} />
-        </button>
-        <button
-          onClick={() => alert("Live location sharing activated!")}
-          className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
-        >
-          <Navigation size={20} />
-        </button>
-      </div>
-
-      {/* ── Report shortcut ─────────────────────────────── */}
-      <div className="absolute bottom-24 left-4 z-[999]">
-        <button
-          onClick={() => window.location.href = "/report"}
-          className="flex items-center gap-2 glass-panel rounded-full px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 transition-all"
-        >
-          <AlertCircle size={16} />
-          Report Issue
-        </button>
-      </div>
-
-      {/* ── Legend (only when no route shown) ──────────── */}
-      {!showResults && (
+      {/* ── Transit legend (only when transit is ON and no route shown) ── */}
+      {showTransit && !showResults && (
         <div className="absolute top-[148px] left-4 z-[999]">
           <div className="glass-panel rounded-xl p-3 space-y-1.5">
             {[
@@ -361,6 +328,33 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      {/* ── SOS + Share ──────────────────────────────────────── */}
+      <div className="absolute bottom-24 right-4 z-[999] flex flex-col gap-2">
+        <button
+          onClick={() => alert("SOS alert sent! Emergency services notified.")}
+          className="w-12 h-12 rounded-full bg-destructive text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
+        >
+          <Phone size={20} />
+        </button>
+        <button
+          onClick={() => alert("Live location sharing activated!")}
+          className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
+        >
+          <Navigation size={20} />
+        </button>
+      </div>
+
+      {/* ── Report shortcut ──────────────────────────────────── */}
+      <div className="absolute bottom-24 left-4 z-[999]">
+        <button
+          onClick={() => window.location.href = "/report"}
+          className="flex items-center gap-2 glass-panel rounded-full px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 transition-all"
+        >
+          <AlertCircle size={16} />
+          Report Issue
+        </button>
+      </div>
     </div>
   );
 }

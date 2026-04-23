@@ -6,12 +6,14 @@ export interface City {
   lat: number;
   lng: number;
   zoom: number;
+  baseCommute: number;
+  baseVehicles: number;
   zones: Array<{ label: string; area: string; intensity: number }>;
 }
 
 export const CITIES: City[] = [
   {
-    name: "Mumbai", lat: 19.076, lng: 72.877, zoom: 12,
+    name: "Mumbai", lat: 19.076, lng: 72.877, zoom: 12, baseCommute: 38, baseVehicles: 24,
     zones: [
       { label: "CST / Dadar Corridor",  area: "South Mumbai",   intensity: 0.95 },
       { label: "Bandra–Kurla Complex",  area: "Central",        intensity: 0.85 },
@@ -21,7 +23,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Delhi", lat: 28.679, lng: 77.213, zoom: 11,
+    name: "Delhi", lat: 28.679, lng: 77.213, zoom: 11, baseCommute: 45, baseVehicles: 32,
     zones: [
       { label: "Connaught Place / ITO",  area: "Central Delhi",  intensity: 0.92 },
       { label: "Lajpat Nagar / Nehru Pl",area: "South Delhi",    intensity: 0.80 },
@@ -31,7 +33,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Bangalore", lat: 12.972, lng: 77.594, zoom: 12,
+    name: "Bangalore", lat: 12.972, lng: 77.594, zoom: 12, baseCommute: 52, baseVehicles: 28,
     zones: [
       { label: "MG Road / Brigade Road", area: "Central",        intensity: 0.90 },
       { label: "Whitefield / ITPL",      area: "East Tech",      intensity: 0.88 },
@@ -41,7 +43,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Chennai", lat: 13.082, lng: 80.270, zoom: 12,
+    name: "Chennai", lat: 13.082, lng: 80.270, zoom: 12, baseCommute: 35, baseVehicles: 20,
     zones: [
       { label: "Anna Salai / T. Nagar",  area: "Central",        intensity: 0.88 },
       { label: "OMR IT Corridor",        area: "South IT",       intensity: 0.84 },
@@ -51,7 +53,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Kolkata", lat: 22.572, lng: 88.363, zoom: 12,
+    name: "Kolkata", lat: 22.572, lng: 88.363, zoom: 12, baseCommute: 40, baseVehicles: 22,
     zones: [
       { label: "Park Street / BBD Bagh", area: "Central",        intensity: 0.90 },
       { label: "Salt Lake / Sector V",   area: "East IT",        intensity: 0.80 },
@@ -61,7 +63,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Hyderabad", lat: 17.385, lng: 78.487, zoom: 12,
+    name: "Hyderabad", lat: 17.385, lng: 78.487, zoom: 12, baseCommute: 42, baseVehicles: 26,
     zones: [
       { label: "HITEC City / Gachibowli",area: "West IT",        intensity: 0.92 },
       { label: "Secunderabad / Banjara", area: "Central",        intensity: 0.85 },
@@ -71,7 +73,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Pune", lat: 18.520, lng: 73.856, zoom: 12,
+    name: "Pune", lat: 18.520, lng: 73.856, zoom: 12, baseCommute: 32, baseVehicles: 18,
     zones: [
       { label: "Shivajinagar / FC Road", area: "Central",        intensity: 0.85 },
       { label: "Hinjewadi IT Park",      area: "West IT",        intensity: 0.90 },
@@ -81,7 +83,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Ahmedabad", lat: 23.022, lng: 72.571, zoom: 12,
+    name: "Ahmedabad", lat: 23.022, lng: 72.571, zoom: 12, baseCommute: 28, baseVehicles: 16,
     zones: [
       { label: "CG Road / Navrangpura",  area: "Central",        intensity: 0.80 },
       { label: "SG Highway",            area: "West Corridor",  intensity: 0.88 },
@@ -91,7 +93,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Jaipur", lat: 26.912, lng: 75.787, zoom: 12,
+    name: "Jaipur", lat: 26.912, lng: 75.787, zoom: 12, baseCommute: 25, baseVehicles: 14,
     zones: [
       { label: "MI Road / Sindhi Camp",  area: "Central",        intensity: 0.78 },
       { label: "Malviya Nagar / Vaishali",area:"South",          intensity: 0.70 },
@@ -101,7 +103,7 @@ export const CITIES: City[] = [
     ],
   },
   {
-    name: "Kochi", lat: 9.939, lng: 76.263, zoom: 12,
+    name: "Kochi", lat: 9.939, lng: 76.263, zoom: 12, baseCommute: 30, baseVehicles: 15,
     zones: [
       { label: "MG Road / Marine Drive", area: "Central",        intensity: 0.82 },
       { label: "Kakkanad / Infopark",    area: "East IT",        intensity: 0.85 },

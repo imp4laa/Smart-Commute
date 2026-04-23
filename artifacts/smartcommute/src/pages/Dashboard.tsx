@@ -80,6 +80,11 @@ export default function Dashboard() {
   const { data: summary, isLoading: summaryLoading } = useGetAnalyticsSummary({
     query: { queryKey: getGetAnalyticsSummaryQueryKey() },
   });
+
+  // City-specific adjustments on top of real DB counts
+  const cityCommute  = summary ? Math.min(90, Math.round(city.baseCommute  + (summary.totalReports ?? 0) * 1.5)) : city.baseCommute;
+  const cityVehicles = summary ? city.baseVehicles + (summary.totalCarpoolListings ?? 0) * 2 + Math.floor((summary.totalReports ?? 0) / 3) : city.baseVehicles;
+  const cityCO2      = summary ? Math.round((summary.totalCarpoolListings ?? 0) * 71.4 * 10) / 10 : 0;
   const { data: categoryData, isLoading: categoryLoading } = useGetReportsByCategory({
     query: { queryKey: getGetReportsByCategoryQueryKey() },
   });
@@ -113,12 +118,12 @@ export default function Dashboard() {
           </div>
         ) : summary && (
           <div className="grid grid-cols-2 gap-3">
-            <StatCard icon={AlertTriangle} label="Total Reports"   value={summary.totalReports}                         sub={`${summary.pendingReports} pending`}   color="#EF4444" />
-            <StatCard icon={Users}         label="Carpools"         value={summary.totalCarpoolListings}                 sub="active listings"                       color="#3B82F6" />
-            <StatCard icon={Clock}         label="Avg Commute"      value={`${summary.avgCommuteTime} min`}              sub="incident-adjusted"                     color="#F59E0B" />
-            <StatCard icon={Car}           label="Active Vehicles"  value={summary.activeVehicles}                       sub="live on map"                           color="#8B5CF6" />
-            <StatCard icon={Leaf}          label="CO₂ Saved"        value={`${summary.carbonSaved} kg`}                 sub="via carpooling"                        color="#10B981" />
-            <StatCard icon={TrendingUp}    label="Top Violation"    value={summary.topViolation.replace(/_/g, " ")}     sub="most reported"                         color="#6B7280" />
+            <StatCard icon={AlertTriangle} label="Total Reports"  value={summary.totalReports}                     sub={`${summary.pendingReports} pending`}   color="#EF4444" />
+            <StatCard icon={Users}        label="Carpools"       value={summary.totalCarpoolListings}             sub="active listings"                       color="#3B82F6" />
+            <StatCard icon={Clock}        label="Avg Commute"    value={`${cityCommute} min`}                     sub={`${city.name} estimate`}               color="#F59E0B" />
+            <StatCard icon={Car}          label="Active Vehicles"value={cityVehicles}                             sub={`${city.name} fleet`}                  color="#8B5CF6" />
+            <StatCard icon={Leaf}         label="CO₂ Saved"      value={`${cityCO2} kg`}                         sub="via carpooling"                        color="#10B981" />
+            <StatCard icon={TrendingUp}   label="Top Violation"  value={summary.topViolation.replace(/_/g, " ")} sub="most reported"                         color="#6B7280" />
           </div>
         )}
 
