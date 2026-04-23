@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { MapView, type MapStyle } from "@/components/MapView";
+import { MapView } from "@/components/MapView";
 import {
   useGetReports,
   getGetReportsQueryKey,
@@ -13,7 +13,7 @@ import {
   FootprintsIcon, Bus, TrainFront, Bike, Car, Plane, Ship, Bolt, Layers,
 } from "lucide-react";
 import { formatDuration, formatDistance, formatCarbon, cn } from "@/lib/utils";
-import { useCity } from "@/contexts";
+import { useCity, useMapStyle } from "@/contexts";
 
 const routeTypeConfig = {
   fastest:      { icon: Zap,        label: "Fastest",  color: "#3B82F6", bg: "bg-blue-50",    text: "text-blue-700",    border: "border-blue-200" },
@@ -49,16 +49,16 @@ interface RouteLeg { mode: TransportMode; description: string; duration: number;
 
 export default function Home() {
   const { city } = useCity();
-  const [origin, setOrigin]             = useState("");
-  const [destination, setDestination]   = useState("");
+  const { mapStyle, setMapStyle } = useMapStyle();
+  const [origin, setOrigin]               = useState("");
+  const [destination, setDestination]     = useState("");
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [expandedLeg, setExpandedLeg]   = useState<string | null>(null);
-  const [showResults, setShowResults]   = useState(false);
+  const [expandedLeg, setExpandedLeg]     = useState<string | null>(null);
+  const [showResults, setShowResults]     = useState(false);
   const [showStylePicker, setShowStylePicker] = useState(false);
-  const [mapStyle, setMapStyle]         = useState<MapStyle>("standard");
-  const [fromCoords, setFromCoords]     = useState<{ lat: number; lng: number } | undefined>();
-  const [toCoords, setToCoords]         = useState<{ lat: number; lng: number } | undefined>();
-  const [showTransit, setShowTransit]   = useState(false);
+  const [fromCoords, setFromCoords]       = useState<{ lat: number; lng: number } | undefined>();
+  const [toCoords, setToCoords]           = useState<{ lat: number; lng: number } | undefined>();
+  const [showTransit, setShowTransit]     = useState(false);
 
   const { data: reports } = useGetReports(undefined, { query: { queryKey: getGetReportsQueryKey() } });
 
@@ -99,8 +99,8 @@ export default function Home() {
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden">
-      {/* Map */}
+    <div className="fixed inset-0 lg:left-56 overflow-hidden">
+      {/* Map fills the viewport area beside the sidebar on desktop, full screen on mobile */}
       <div className="absolute inset-0">
         <MapView
           vehicles={showTransit ? (vehicles ?? []) : []}
@@ -114,7 +114,7 @@ export default function Home() {
       </div>
 
       {/* ── Search panel ────────────────────────────────────── */}
-      <div className="absolute top-4 left-4 right-4 z-[999]">
+      <div className="absolute top-4 left-4 right-4 lg:right-auto lg:w-[460px] z-[999]">
         <div className="glass-panel rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
@@ -175,7 +175,7 @@ export default function Home() {
           onClick={() => setShowTransit(v => !v)}
           className={cn(
             "glass-panel rounded-xl px-3 py-2 flex items-center gap-2 transition-all",
-            showTransit ? "ring-2 ring-primary/60 bg-primary/10" : "hover:bg-white/80"
+            showTransit ? "ring-2 ring-primary/60 bg-primary/10" : "hover:bg-muted/60"
           )}
         >
           <div className={cn("w-2 h-2 rounded-full transition-all", showTransit ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground")} />
@@ -191,7 +191,7 @@ export default function Home() {
           <button
             onClick={() => setShowStylePicker(v => !v)}
             className={cn(
-              "glass-panel rounded-xl px-3 py-2 flex items-center gap-2 transition-all hover:bg-white/80",
+              "glass-panel rounded-xl px-3 py-2 flex items-center gap-2 transition-all hover:bg-muted/60",
               showStylePicker && "ring-2 ring-primary/40"
             )}
           >
@@ -217,7 +217,7 @@ export default function Home() {
 
       {/* ── Route results panel ──────────────────────────────── */}
       {showResults && routes.length > 0 && (
-        <div className="absolute bottom-20 left-4 right-4 z-[999] max-h-[60vh] overflow-y-auto">
+        <div className="absolute bottom-20 lg:bottom-4 left-4 right-4 lg:right-auto lg:w-[460px] z-[999] max-h-[60vh] overflow-y-auto">
           <div className="glass-panel rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="text-sm font-semibold truncate max-w-[85%] text-foreground">{origin} → {destination}</div>

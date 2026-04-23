@@ -124,6 +124,12 @@ interface CityCtx { city: City; setCity: (c: City) => void }
 export const CityContext = createContext<CityCtx>({ city: CITIES[0], setCity: () => {} });
 export const useCity = () => useContext(CityContext);
 
+// ── Map style context ───────────────────────────────────────────────
+export type MapStyle = "standard" | "simple" | "dark";
+interface MapStyleCtx { mapStyle: MapStyle; setMapStyle: (s: MapStyle) => void }
+export const MapStyleContext = createContext<MapStyleCtx>({ mapStyle: "standard", setMapStyle: () => {} });
+export const useMapStyle = () => useContext(MapStyleContext);
+
 // ── Providers ──────────────────────────────────────────────────────
 export function AppProviders({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(() => {
@@ -135,6 +141,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
       if (saved) return CITIES.find(c => c.name === saved) ?? CITIES[0];
     } catch {}
     return CITIES[0];
+  });
+  const [mapStyle, setMapStyleState] = useState<MapStyle>(() => {
+    try { return (localStorage.getItem("sc_mapstyle") as MapStyle) || "standard"; } catch { return "standard"; }
   });
 
   const toggleDark = () => setDark(d => {
@@ -148,6 +157,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
     try { localStorage.setItem("sc_city", c.name); } catch {}
   };
 
+  const handleSetMapStyle = (s: MapStyle) => {
+    setMapStyleState(s);
+    try { localStorage.setItem("sc_mapstyle", s); } catch {}
+  };
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
@@ -155,7 +169,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ThemeContext.Provider value={{ dark, toggleDark }}>
       <CityContext.Provider value={{ city, setCity: handleSetCity }}>
-        {children}
+        <MapStyleContext.Provider value={{ mapStyle, setMapStyle: handleSetMapStyle }}>
+          {children}
+        </MapStyleContext.Provider>
       </CityContext.Provider>
     </ThemeContext.Provider>
   );

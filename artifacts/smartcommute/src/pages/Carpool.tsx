@@ -103,10 +103,10 @@ export default function Carpool() {
   const displayListings = matchResults ?? listings ?? [];
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 lg:pb-8">
       {/* Header */}
       <div className="bg-card border-b border-border sticky top-0 z-10">
-        <div className="px-4 py-4 flex items-center justify-between gap-3">
+        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-foreground">Carpool</h1>
             <p className="text-sm text-muted-foreground">Share rides in {city.name}</p>
@@ -124,7 +124,7 @@ export default function Carpool() {
         </div>
       </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
         {/* Match finder */}
         <div className="bg-card rounded-2xl border border-border p-4">
           <h2 className="text-sm font-semibold mb-3 flex items-center gap-2 text-foreground">

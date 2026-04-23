@@ -60,16 +60,16 @@ export default function Report() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 lg:pb-8">
       {/* Header */}
       <div className="bg-card border-b border-border sticky top-0 z-10">
-        <div className="px-4 py-4">
+        <div className="max-w-3xl mx-auto px-4 py-4">
           <h1 className="text-xl font-bold text-foreground">Report Violation</h1>
           <p className="text-sm text-muted-foreground">Help keep {city.name} roads safer</p>
         </div>
       </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
         {/* Success banner */}
         {submitted && (
           <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4">

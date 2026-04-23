@@ -50,15 +50,15 @@ export default function Profile() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-background pb-24 flex flex-col">
+      <div className="min-h-screen bg-background pb-24 lg:pb-8 flex flex-col">
         <div className="bg-card border-b border-border">
-          <div className="px-4 py-4">
+          <div className="max-w-3xl mx-auto px-4 py-4">
             <h1 className="text-xl font-bold text-foreground">Profile</h1>
             <p className="text-sm text-muted-foreground">Sign in to track your contributions</p>
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col px-4 py-8">
+        <div className="flex-1 flex flex-col max-w-3xl mx-auto w-full px-4 py-8">
           {/* Brand */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
@@ -143,9 +143,9 @@ export default function Profile() {
   const earnedAchievements = ACHIEVEMENTS.filter(a => user.points >= a.points);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 lg:pb-8">
       <div className="bg-card border-b border-border">
-        <div className="px-4 py-4 flex items-center justify-between">
+        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-xl font-bold text-foreground">Profile</h1>
           <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
             <LogOut size={16} /> Sign out
@@ -153,7 +153,7 @@ export default function Profile() {
         </div>
       </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
         {/* User card */}
         <div className="bg-primary/10 rounded-2xl p-5">
           <div className="flex items-center gap-4">

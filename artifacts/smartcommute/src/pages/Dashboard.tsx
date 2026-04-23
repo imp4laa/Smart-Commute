@@ -96,10 +96,10 @@ export default function Dashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 lg:pb-8">
       {/* Header */}
       <div className="bg-card border-b border-border sticky top-0 z-10">
-        <div className="px-4 py-4 flex items-center justify-between gap-3">
+        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold text-foreground">Analytics</h1>
             <p className="text-sm text-muted-foreground truncate">{city.name} traffic intelligence</p>
@@ -108,16 +108,16 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
         {/* Stats grid */}
         {summaryLoading ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="bg-card rounded-2xl p-4 border border-border h-24 animate-pulse" />
             ))}
           </div>
         ) : summary && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <StatCard icon={AlertTriangle} label="Total Reports"  value={summary.totalReports}                     sub={`${summary.pendingReports} pending`}   color="#EF4444" />
             <StatCard icon={Users}        label="Carpools"       value={summary.totalCarpoolListings}             sub="active listings"                       color="#3B82F6" />
             <StatCard icon={Clock}        label="Avg Commute"    value={`${cityCommute} min`}                     sub={`${city.name} estimate`}               color="#F59E0B" />

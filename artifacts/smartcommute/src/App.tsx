@@ -17,7 +17,7 @@ const queryClient = new QueryClient({
 
 function Router() {
   return (
-    <div className="relative">
+    <div className="relative lg:ml-56 pb-20 lg:pb-0">
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/dashboard" component={Dashboard} />
