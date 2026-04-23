@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { MapView } from "@/components/MapView";
 import {
   useGetReports,
@@ -10,7 +10,7 @@ import {
 import {
   Search, Navigation, Zap, Leaf, DollarSign, AlertCircle,
   Phone, MapPin, Loader2, X, ChevronRight,
-  FootprintsIcon, Bus, TrainFront, Bike, Car, Plane, Ship, Bolt, Layers,
+  FootprintsIcon, Bus, TrainFront, Bike, Car, Plane, Ship, Bolt, Layers, LocateFixed,
 } from "lucide-react";
 import { formatDuration, formatDistance, formatCarbon, cn } from "@/lib/utils";
 import { useCity, useMapStyle } from "@/contexts";
@@ -49,12 +49,21 @@ const MAP_STYLES: { id: MapStyle; label: string; desc: string }[] = [
 ];
 
 interface RouteLeg { mode: TransportMode; description: string; duration: number; distanceKm: number; fareLabel: string }
+interface Suggestion { label: string; short: string; lat: number; lng: number }
 
 export default function Home() {
   const { city } = useCity();
   const { mapStyle, setMapStyle } = useMapStyle();
+
+  // Search inputs
   const [origin, setOrigin]               = useState("");
   const [destination, setDestination]     = useState("");
+
+  // Coords pinned via autocomplete (bypass geocoding on the server)
+  const [pinOriginCoords, setPinOriginCoords] = useState<{ lat: number; lng: number } | undefined>();
+  const [pinDestCoords,   setPinDestCoords]   = useState<{ lat: number; lng: number } | undefined>();
+
+  // Route results state
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [expandedLeg, setExpandedLeg]     = useState<string | null>(null);
   const [showResults, setShowResults]     = useState(false);
@@ -63,9 +72,127 @@ export default function Home() {
   const [toCoords, setToCoords]           = useState<{ lat: number; lng: number } | undefined>();
   const [showTransit, setShowTransit]     = useState(false);
 
+  // Autocomplete state
+  const [suggestions, setSuggestions]             = useState<Suggestion[]>([]);
+  const [activeField, setActiveField]             = useState<"origin" | "destination" | null>(null);
+  const [loadingSuggest, setLoadingSuggest]       = useState(false);
+  const [userGps, setUserGps]                     = useState<{ lat: number; lng: number } | null>(null);
+  const suggestTimer = useRef<ReturnType<typeof setTimeout>>();
+  const searchPanelRef = useRef<HTMLDivElement>(null);
+
+  // Ask for GPS once on mount
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      pos => setUserGps({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {},
+      { timeout: 8000, maximumAge: 60_000 },
+    );
+  }, []);
+
+  // Close suggestions on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (searchPanelRef.current && !searchPanelRef.current.contains(e.target as Node)) {
+        setSuggestions([]);
+        setActiveField(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const fetchSuggestions = useCallback(async (query: string) => {
+    if (query.length < 2) { setSuggestions([]); setLoadingSuggest(false); return; }
+    setLoadingSuggest(true);
+    try {
+      const params = new URLSearchParams({
+        q: query, format: "json", limit: "7",
+        addressdetails: "1", "accept-language": "en",
+      });
+      // Bias toward India by default; if GPS available, bias to user location
+      if (userGps) {
+        const d = 1.5;
+        params.set("viewbox", `${userGps.lng - d},${userGps.lat - d},${userGps.lng + d},${userGps.lat + d}`);
+        params.set("bounded", "0");
+      } else {
+        // Restrict to India when no GPS
+        params.set("countrycodes", "in");
+      }
+      const res  = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+        headers: { "User-Agent": "SmartCommuteIndia/1.0" },
+      });
+      const data = await res.json() as Array<{ display_name: string; lat: string; lon: string }>;
+      const seen = new Set<string>();
+      const deduped: Suggestion[] = [];
+      for (const d of data) {
+        const parts = d.display_name.split(",");
+        const short = parts.slice(0, 3).join(",").trim();
+        if (!seen.has(short)) { seen.add(short); deduped.push({ label: d.display_name, short, lat: +d.lat, lng: +d.lon }); }
+      }
+      setSuggestions(deduped);
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setLoadingSuggest(false);
+    }
+  }, [userGps]);
+
+  const handleInputChange = (field: "origin" | "destination", value: string) => {
+    if (field === "origin") { setOrigin(value); setPinOriginCoords(undefined); }
+    else                    { setDestination(value); setPinDestCoords(undefined); }
+    setActiveField(field);
+    clearTimeout(suggestTimer.current);
+    suggestTimer.current = setTimeout(() => fetchSuggestions(value), 320);
+  };
+
+  const pickSuggestion = (s: Suggestion) => {
+    if (activeField === "origin") {
+      setOrigin(s.short);
+      setPinOriginCoords({ lat: s.lat, lng: s.lng });
+    } else {
+      setDestination(s.short);
+      setPinDestCoords({ lat: s.lat, lng: s.lng });
+    }
+    setSuggestions([]);
+    setActiveField(null);
+  };
+
+  const useMyLocation = async () => {
+    if (!userGps) {
+      navigator.geolocation?.getCurrentPosition(
+        pos => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserGps(coords);
+          applyMyLocation(coords);
+        },
+        () => alert("Could not get your location. Please enable location permissions."),
+        { timeout: 8000 },
+      );
+    } else {
+      applyMyLocation(userGps);
+    }
+  };
+
+  const applyMyLocation = async (coords: { lat: number; lng: number }) => {
+    // Reverse geocode the user's current location
+    try {
+      const res  = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${coords.lat}&lon=${coords.lng}&format=json&accept-language=en`,
+        { headers: { "User-Agent": "SmartCommuteIndia/1.0" } },
+      );
+      const data = await res.json() as { display_name?: string; address?: { suburb?: string; city?: string; town?: string } };
+      const addr = data.address;
+      const short = [addr?.suburb, addr?.city ?? addr?.town].filter(Boolean).join(", ") || data.display_name?.split(",").slice(0, 2).join(",") || "My Location";
+      setOrigin(short);
+      setPinOriginCoords(coords);
+    } catch {
+      setOrigin("My Location");
+      setPinOriginCoords(coords);
+    }
+  };
+
   const { data: reports } = useGetReports(undefined, { query: { queryKey: getGetReportsQueryKey() } });
 
-  // Transit vehicles only fetched + shown when the live toggle is ON
   const { data: allVehicles } = useGetTransitVehicles({
     query: {
       queryKey: [...getGetTransitVehiclesQueryKey(), showTransit],
@@ -73,7 +200,6 @@ export default function Home() {
       enabled: showTransit,
     },
   });
-  // Filter to selected city client-side
   const vehicles = allVehicles?.filter((v: any) => v.city === city.name) ?? [];
 
   const optimizeRoute = useOptimizeRoute();
@@ -81,7 +207,13 @@ export default function Home() {
   const handleSearch = useCallback(() => {
     if (!origin.trim() || !destination.trim()) return;
     optimizeRoute.mutate(
-      { data: { origin, destination } },
+      {
+        data: {
+          origin, destination,
+          ...(pinOriginCoords && { originCoords: pinOriginCoords }),
+          ...(pinDestCoords   && { destinationCoords: pinDestCoords }),
+        },
+      },
       {
         onSuccess: (data: any) => {
           setShowResults(true);
@@ -91,7 +223,7 @@ export default function Home() {
         },
       }
     );
-  }, [origin, destination, optimizeRoute]);
+  }, [origin, destination, pinOriginCoords, pinDestCoords, optimizeRoute]);
 
   const routes    = optimizeRoute.data?.routes ?? [];
   const routeData = optimizeRoute.data as any;
@@ -101,9 +233,11 @@ export default function Home() {
     setFromCoords(undefined); setToCoords(undefined); setExpandedLeg(null);
   };
 
+  // When results are showing, FABs move up on mobile so they don't cover the panel
+  const fabBottom = showResults ? "bottom-[calc(60vh+5.5rem)] lg:bottom-8" : "bottom-24 lg:bottom-8";
+
   return (
     <div className="fixed inset-0 lg:left-56 overflow-hidden">
-      {/* Map fills the viewport area beside the sidebar on desktop, full screen on mobile */}
       <div className="absolute inset-0">
         <MapView
           vehicles={showTransit ? (vehicles ?? []) : []}
@@ -116,37 +250,51 @@ export default function Home() {
         />
       </div>
 
-      {/* ── Search panel ────────────────────────────────────── */}
-      <div className="absolute top-4 left-4 right-4 lg:right-auto lg:w-[460px] z-[999]">
+      {/* ── Search panel ─────────────────────────────────────── */}
+      <div ref={searchPanelRef} className="absolute top-4 left-4 right-4 lg:right-auto lg:w-[460px] z-[999]">
         <div className="glass-panel rounded-2xl p-4">
+          {/* Origin row */}
           <div className="flex items-center gap-2 mb-1">
             <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
               <div className="w-2 h-2 rounded-full bg-primary" />
             </div>
             <input
               value={origin}
-              onChange={e => setOrigin(e.target.value)}
+              onChange={e => handleInputChange("origin", e.target.value)}
+              onFocus={() => { setActiveField("origin"); if (origin.length >= 2) fetchSuggestions(origin); }}
               placeholder="From — city, landmark or address"
               className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
-              onKeyDown={e => e.key === "Enter" && handleSearch()}
+              onKeyDown={e => { if (e.key === "Enter") { setSuggestions([]); handleSearch(); } if (e.key === "Escape") setSuggestions([]); }}
             />
+            {/* GPS "use my location" button */}
+            <button
+              onClick={useMyLocation}
+              title="Use my current location"
+              className="flex-shrink-0 text-primary hover:text-primary/70 transition-colors"
+            >
+              <LocateFixed size={15} />
+            </button>
           </div>
+
           <div className="h-px bg-border mx-7 my-1" />
+
+          {/* Destination row */}
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-destructive/20 flex items-center justify-center flex-shrink-0">
               <MapPin size={12} className="text-destructive" />
             </div>
             <input
               value={destination}
-              onChange={e => setDestination(e.target.value)}
+              onChange={e => handleInputChange("destination", e.target.value)}
+              onFocus={() => { setActiveField("destination"); if (destination.length >= 2) fetchSuggestions(destination); }}
               placeholder="To — city, landmark or address"
               className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
-              onKeyDown={e => e.key === "Enter" && handleSearch()}
+              onKeyDown={e => { if (e.key === "Enter") { setSuggestions([]); handleSearch(); } if (e.key === "Escape") setSuggestions([]); }}
             />
             <button
-              onClick={handleSearch}
+              onClick={() => { setSuggestions([]); handleSearch(); }}
               disabled={optimizeRoute.isPending || !origin || !destination}
-              className="bg-primary text-primary-foreground rounded-xl px-3 py-1.5 text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 transition-all hover:opacity-90"
+              className="bg-primary text-primary-foreground rounded-xl px-3 py-1.5 text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 transition-all hover:opacity-90 flex-shrink-0"
             >
               {optimizeRoute.isPending ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
               <span className="hidden sm:inline">Search</span>
@@ -170,9 +318,39 @@ export default function Home() {
             </div>
           )}
         </div>
+
+        {/* ── Autocomplete dropdown ─────────────────────────── */}
+        {suggestions.length > 0 && activeField && (
+          <div className="mt-1 glass-panel rounded-xl overflow-hidden shadow-xl border border-border">
+            {loadingSuggest && (
+              <div className="px-4 py-2 text-xs text-muted-foreground flex items-center gap-2">
+                <Loader2 size={12} className="animate-spin" /> Searching…
+              </div>
+            )}
+            {suggestions.map((s, i) => (
+              <button
+                key={i}
+                onMouseDown={e => { e.preventDefault(); pickSuggestion(s); }}
+                className="w-full text-left px-4 py-2.5 hover:bg-muted/60 transition-colors border-b border-border/30 last:border-b-0 flex items-start gap-2.5"
+              >
+                <MapPin size={12} className="text-muted-foreground mt-0.5 flex-shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-foreground truncate">{s.short}</div>
+                  <div className="text-[10px] text-muted-foreground truncate">{s.label}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        {/* Searching spinner (no results yet) */}
+        {loadingSuggest && suggestions.length === 0 && activeField && (
+          <div className="mt-1 glass-panel rounded-xl px-4 py-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2 size={12} className="animate-spin" /> Searching places…
+          </div>
+        )}
       </div>
 
-      {/* ── Live transit toggle ──────────────────────────────── */}
+      {/* ── Live transit toggle ───────────────────────────────── */}
       <div className="absolute top-4 right-4 z-[998] mt-[120px]">
         <button
           onClick={() => setShowTransit(v => !v)}
@@ -188,7 +366,7 @@ export default function Home() {
         </button>
       </div>
 
-      {/* ── Map style picker ─────────────────────────────────── */}
+      {/* ── Map style picker ──────────────────────────────────── */}
       <div className="absolute top-4 right-4 z-[998] mt-[164px]">
         <div className="relative">
           <button
@@ -218,7 +396,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Route results panel ──────────────────────────────── */}
+      {/* ── Route results panel ───────────────────────────────── */}
       {showResults && routes.length > 0 && (
         <div className="absolute bottom-20 lg:bottom-4 left-4 right-4 lg:right-auto lg:w-[460px] z-[999] max-h-[60vh] overflow-y-auto">
           <div className="glass-panel rounded-2xl p-4">
@@ -268,9 +446,9 @@ export default function Home() {
                           })}
                         </div>
                       </div>
-                      <div className="text-right flex-shrink-0">
-                        <div className="text-xs font-semibold text-foreground">{fareFormatted ?? `₹${route.fare?.cab ?? 0}`}</div>
-                        <div className={cn("text-[10px] mt-0.5", config.text)}>{isExpanded ? "▲" : "▼ steps"}</div>
+                      <div className="text-right flex-shrink-0 ml-2">
+                        <div className="text-sm font-bold text-foreground">{fareFormatted ?? `₹${route.fare?.cab ?? 0}`}</div>
+                        <div className={cn("text-[10px] mt-0.5 font-medium", config.text)}>{isExpanded ? "▲ hide" : "▼ steps"}</div>
                       </div>
                     </button>
 
@@ -332,8 +510,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── SOS + Share ──────────────────────────────────────── */}
-      <div className="absolute bottom-24 right-4 z-[999] flex flex-col gap-2">
+      {/* ── SOS + Share — float above results panel when routes shown ── */}
+      <div className={cn("absolute right-4 z-[999] flex flex-col gap-2 transition-all duration-300", fabBottom)}>
         <button
           onClick={() => alert("SOS alert sent! Emergency services notified.")}
           className="w-12 h-12 rounded-full bg-destructive text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
@@ -348,8 +526,11 @@ export default function Home() {
         </button>
       </div>
 
-      {/* ── Report shortcut ──────────────────────────────────── */}
-      <div className="absolute bottom-24 left-4 z-[999]">
+      {/* ── Report shortcut — hide on mobile when results are open ── */}
+      <div className={cn(
+        "absolute left-4 z-[999] transition-all duration-300",
+        showResults ? "hidden lg:block lg:bottom-8" : "bottom-24",
+      )}>
         <button
           onClick={() => window.location.href = "/report"}
           className="flex items-center gap-2 glass-panel rounded-full px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 transition-all"
