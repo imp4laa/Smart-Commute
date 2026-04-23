@@ -105,31 +105,39 @@ export default function Home() {
     if (query.length < 2) { setSuggestions([]); setLoadingSuggest(false); return; }
     setLoadingSuggest(true);
     try {
-      const params = new URLSearchParams({
-        q: query, format: "json", limit: "7",
-        addressdetails: "1", "accept-language": "en",
-      });
-      // Bias toward India by default; if GPS available, bias to user location
+      // Photon (komoot) has excellent restaurant/POI coverage and supports GPS location bias
+      const params = new URLSearchParams({ q: query, limit: "8", lang: "en" });
       if (userGps) {
-        const d = 1.5;
-        params.set("viewbox", `${userGps.lng - d},${userGps.lat - d},${userGps.lng + d},${userGps.lat + d}`);
-        params.set("bounded", "0");
-      } else {
-        // Restrict to India when no GPS
-        params.set("countrycodes", "in");
+        params.set("lat", String(userGps.lat));
+        params.set("lon", String(userGps.lng));
       }
-      const res  = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-        headers: { "User-Agent": "SmartCommuteIndia/1.0" },
-      });
-      const data = await res.json() as Array<{ display_name: string; lat: string; lon: string }>;
+      const res  = await fetch(`https://photon.komoot.io/api/?${params}`);
+      const data = await res.json() as {
+        features: Array<{
+          geometry: { coordinates: [number, number] };
+          properties: {
+            name?: string; city?: string; street?: string; housenumber?: string;
+            state?: string; country?: string; type?: string; osm_value?: string;
+          };
+        }>;
+      };
       const seen = new Set<string>();
-      const deduped: Suggestion[] = [];
-      for (const d of data) {
-        const parts = d.display_name.split(",");
-        const short = parts.slice(0, 3).join(",").trim();
-        if (!seen.has(short)) { seen.add(short); deduped.push({ label: d.display_name, short, lat: +d.lat, lng: +d.lon }); }
+      const results: Suggestion[] = [];
+      for (const f of data.features ?? []) {
+        const p   = f.properties;
+        const lon = f.geometry.coordinates[0];
+        const lat = f.geometry.coordinates[1];
+        const namePart  = p.name ?? "";
+        const streetPart = [p.housenumber, p.street].filter(Boolean).join(" ");
+        const localPart  = p.city ?? p.state ?? "";
+        const short = [namePart || streetPart, localPart].filter(Boolean).join(", ");
+        const label = [namePart, streetPart, localPart, p.country].filter(Boolean).join(", ");
+        if (short && !seen.has(short)) {
+          seen.add(short);
+          results.push({ label, short, lat, lng: lon });
+        }
       }
-      setSuggestions(deduped);
+      setSuggestions(results);
     } catch {
       setSuggestions([]);
     } finally {
@@ -232,9 +240,6 @@ export default function Home() {
     setShowResults(false); setSelectedRoute(null);
     setFromCoords(undefined); setToCoords(undefined); setExpandedLeg(null);
   };
-
-  // When results are showing, FABs move up on mobile so they don't cover the panel
-  const fabBottom = showResults ? "bottom-[calc(60vh+5.5rem)] lg:bottom-8" : "bottom-24 lg:bottom-8";
 
   return (
     <div className="fixed inset-0 lg:left-56 overflow-hidden">
@@ -401,8 +406,18 @@ export default function Home() {
         <div className="absolute bottom-20 lg:bottom-4 left-4 right-4 lg:right-auto lg:w-[460px] z-[999] max-h-[60vh] overflow-y-auto">
           <div className="glass-panel rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
-              <div className="text-sm font-semibold truncate max-w-[85%] text-foreground">{origin} → {destination}</div>
-              <button onClick={handleClear} className="text-muted-foreground hover:text-foreground flex-shrink-0"><X size={16} /></button>
+              <div className="text-sm font-semibold truncate max-w-[70%] text-foreground">{origin} → {destination}</div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {/* SOS tucked into the panel so it never covers route content */}
+                <button
+                  onClick={() => alert("SOS alert sent! Emergency services notified.")}
+                  title="SOS"
+                  className="w-8 h-8 rounded-full bg-destructive text-white flex items-center justify-center shadow hover:opacity-90 transition-all"
+                >
+                  <Phone size={14} />
+                </button>
+                <button onClick={handleClear} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -510,35 +525,35 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── SOS + Share — float above results panel when routes shown ── */}
-      <div className={cn("absolute right-4 z-[999] flex flex-col gap-2 transition-all duration-300", fabBottom)}>
-        <button
-          onClick={() => alert("SOS alert sent! Emergency services notified.")}
-          className="w-12 h-12 rounded-full bg-destructive text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
-        >
-          <Phone size={20} />
-        </button>
-        <button
-          onClick={() => alert("Live location sharing activated!")}
-          className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
-        >
-          <Navigation size={20} />
-        </button>
-      </div>
+      {/* ── SOS + Share — only shown when no route results on screen ── */}
+      {!showResults && (
+        <>
+          <div className="absolute bottom-24 right-4 z-[998] flex flex-col gap-2">
+            <button
+              onClick={() => alert("SOS alert sent! Emergency services notified.")}
+              className="w-12 h-12 rounded-full bg-destructive text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
+            >
+              <Phone size={20} />
+            </button>
+            <button
+              onClick={() => alert("Live location sharing activated!")}
+              className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:opacity-90 transition-all"
+            >
+              <Navigation size={20} />
+            </button>
+          </div>
 
-      {/* ── Report shortcut — hide on mobile when results are open ── */}
-      <div className={cn(
-        "absolute left-4 z-[999] transition-all duration-300",
-        showResults ? "hidden lg:block lg:bottom-8" : "bottom-24",
-      )}>
-        <button
-          onClick={() => window.location.href = "/report"}
-          className="flex items-center gap-2 glass-panel rounded-full px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 transition-all"
-        >
-          <AlertCircle size={16} />
-          Report Issue
-        </button>
-      </div>
+          <div className="absolute bottom-24 left-4 z-[998]">
+            <button
+              onClick={() => window.location.href = "/report"}
+              className="flex items-center gap-2 glass-panel rounded-full px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5 transition-all"
+            >
+              <AlertCircle size={16} />
+              Report Issue
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
