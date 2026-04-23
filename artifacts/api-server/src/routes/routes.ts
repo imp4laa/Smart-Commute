@@ -262,6 +262,29 @@ export interface RouteLeg {
   duration: number;
   distanceKm: number;
   fareLabel: string;
+  legWaypoints?: Array<{ lat: number; lng: number }>;
+  changePoint?: { lat: number; lng: number };
+}
+
+function attachLegGeometry(
+  legs: RouteLeg[],
+  waypoints: Array<{ lat: number; lng: number }>,
+): RouteLeg[] {
+  const total = legs.reduce((s, l) => s + l.distanceKm, 0);
+  if (!total || waypoints.length < 2) return legs;
+  const n = waypoints.length;
+  let idx = 0;
+  return legs.map((leg, i) => {
+    const frac    = leg.distanceKm / total;
+    const endIdx  = i === legs.length - 1
+      ? n - 1
+      : Math.min(idx + Math.max(1, Math.round(frac * n)), n - 2);
+    const slice   = waypoints.slice(idx, endIdx + 1);
+    const legWaypoints = slice.length >= 2 ? slice : [waypoints[idx], waypoints[Math.min(idx + 1, n - 1)]];
+    const changePoint  = legWaypoints[0];
+    idx = endIdx;
+    return { ...leg, legWaypoints, changePoint };
+  });
 }
 
 function buildLegs(
@@ -436,7 +459,8 @@ router.post("/routes/optimize", async (req, res) => {
   const geoms = { fastest: geomFastest, cheapest: geomCheapest, eco_friendly: geomEco };
 
   const routes = routeTypes.map(rType => {
-    const legs       = buildLegs(fromCity, toCity, distKm, rType, profile, fromCity);
+    const rawLegs    = buildLegs(fromCity, toCity, distKm, rType, profile, fromCity);
+    const legs       = attachLegGeometry(rawLegs, geoms[rType]);
     const totalDur   = legs.reduce((s, l) => s + l.duration, 0);
     const totalDistKm = distKm * ({ fastest: 1, cheapest: 1.12, eco_friendly: 1.06 }[rType]);
     const congestion = ({ fastest: "medium", cheapest: "high", eco_friendly: "low" } as const)[rType];
