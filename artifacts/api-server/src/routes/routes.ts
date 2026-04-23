@@ -185,6 +185,71 @@ function getProfile(city: string, country: string): TransitProfile {
 }
 
 // ────────────────────────────────────────────────────────────────
+// Real metro station data (key interchange / terminus names)
+// ────────────────────────────────────────────────────────────────
+const METRO_STATIONS: Record<string, string[][]> = {
+  mumbai: [
+    ["Versova","DN Nagar","Andheri","Western Exp Hwy","Ghatkopar"],
+    ["Dahisar E","Kandivali E","Poisar","Goregaon E","Aarey","CSIA T2","Andheri E","Chakala","Marol Naka","MIDC","Seepz","Saki Naka"],
+    ["Bandra","Kurla Complex","Mankhurd","Kanjurmarg","Thane"],
+  ],
+  delhi: [
+    ["Samaypur Badli","Azadpur","Model Town","Kashmere Gate","Rajiv Chowk","Central Secretariat","Hauz Khas","Saket","Qutab Minar","HUDA City Centre"],
+    ["Dilshad Garden","Seelampur","Kashmere Gate","Tis Hazari","Inderlok","Netaji Subhash Place","Pitampura","Rithala"],
+    ["Noida Electronic City","Botanical Garden","Kalkaji Mandir","Nehru Place","Okhla","Sarita Vihar","Badarpur","Faridabad"],
+    ["Janakpuri W","Uttam Nagar","Dwarka Sector-21","New Delhi","Yamuna Bank","Vaishali","Anand Vihar","Noida Sector 62"],
+  ],
+  bangalore: [
+    ["Baiyappanahalli","Indiranagar","Halasuru","MG Road","Cubbon Park","Vidhana Soudha","Majestic","Magadi Road","Vijayanagar","Mysuru Road","Challaghatta"],
+    ["Nagasandra","Peenya","Yeshwantpur","Majestic","National College","Lalbagh","Jayanagar","JP Nagar","Yelachenahalli","Silk Institute"],
+  ],
+  bengaluru: [
+    ["Baiyappanahalli","Indiranagar","MG Road","Cubbon Park","Majestic","Magadi Road","Mysuru Road"],
+    ["Nagasandra","Peenya","Yeshwantpur","Majestic","Lalbagh","Jayanagar","Silk Institute"],
+  ],
+  chennai: [
+    ["Wimco Nagar","Tiruvottiyur","Tondiarpet","Washermanpet","Chennai Central","High Court","Government Estate","AG-DMS","Teynampet","Nandanam","Saidapet","Little Mount","Guindy","Alandur","St Thomas Mount"],
+    ["Chennai Airport","Meenambakkam","Nanganallur","Alandur","Ekkaduthangal","Guindy","Chennai Central"],
+  ],
+  kolkata: [
+    ["New Garia","Kavi Subhas","Netaji Bhawan","Rabindra Sarobar","Kalighat","Jatin Das Park","Netaji","Esplanade","Central","Chandni Chowk","MG Road","Girish Park","Belgachia","Shyambazar","Dum Dum"],
+    ["Howrah Maidan","Howrah","Mahakaran","Esplanade","Sealdah","Salt Lake Sector V"],
+  ],
+  hyderabad: [
+    ["Miyapur","KPHB Colony","Kukatpally","Balanagar","Erragadda","SR Nagar","Ameerpet","Punjagutta","Khairatabad","Lakdikapul","Nampally","MG Bus Station","Malakpet","Dilsukhnagar","LB Nagar"],
+    ["Nagole","Uppal","Habsiguda","Secunderabad E","Paradise","Begumpet","Ameerpet","Madhura Nagar","Hi-Tech City","Raidurg"],
+    ["JBS Parade Grounds","Secunderabad W","Begumpet","Ameerpet","Lakdikapul","MG Bus Station"],
+  ],
+  pune: [
+    ["PCMC","Nashik Phata","Kasarwadi","Dapodi","Khadki","Range Hills","Shivajinagar","Civil Court","Budhwar Peth","Swargate"],
+    ["Vanaz","Nal Stop","Garware College","Deccan Gymkhana","PMC","Civil Court","Swargate"],
+  ],
+  ahmedabad: [
+    ["Vastral Gam","Nirant Cross Roads","Rabari Colony","Apparel Park","Amraiwadi","Rajpur","Gyaspur","Kalupur","Shahpur","Gheekanta","Ghee Kanta","Paldi","Bhuyangdev","Thaltej"],
+  ],
+  jaipur: [
+    ["Mansarovar","New Aatish Market","Vivek Vihar","Shyam Nagar","Ram Nagar","Civil Lines","Railway Station","Sindhi Camp","Chandpole","Chand Pole","Badi Chaupar","Sojatia Farms"],
+  ],
+  kochi: [
+    ["Aluva","Pulinchodu","Companypady","Ambattukavu","Muttom","Kalamassery","Pathadipalam","Edapally","Changampuzha Park","JLN Stadium","Kadavanthara","Elamkulam","Vyttila","Thaikoodam","Petta","High Court","MG Road","Maharaja's College","Ernakulam South","Kaloor"],
+  ],
+};
+
+function pickMetroStations(city: string, distFraction: number): { from: string; to: string; line: string } {
+  const key = city.toLowerCase();
+  let lines: string[][] | undefined;
+  for (const [k, v] of Object.entries(METRO_STATIONS)) {
+    if (key.includes(k) || k.includes(key)) { lines = v; break; }
+  }
+  if (!lines || !lines.length) return { from: "origin station", to: "destination station", line: "" };
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  if (line.length < 2) return { from: line[0], to: line[0], line: "" };
+  const fromIdx = Math.min(Math.floor(distFraction * 0.35 * (line.length - 1)), line.length - 2);
+  const toIdx   = Math.max(fromIdx + 1, Math.min(Math.floor(distFraction * 0.85 * (line.length - 1)) + Math.floor(Math.random() * 2), line.length - 1));
+  return { from: line[fromIdx], to: line[toIdx], line: "" };
+}
+
+// ────────────────────────────────────────────────────────────────
 // Route leg types
 // ────────────────────────────────────────────────────────────────
 export type TransportMode =
@@ -203,8 +268,11 @@ function buildLegs(
   originLabel: string, destLabel: string,
   distKm: number, routeType: "fastest" | "cheapest" | "eco_friendly",
   profile: TransitProfile,
+  city = "",
 ): RouteLeg[] {
   const { metro, bus, localTrain, expressName, currency, fareScale } = profile;
+  const distFraction = Math.min(distKm / 50, 1);
+  const ms = pickMetroStations(city, distFraction);
 
   const leg = (mode: TransportMode, desc: string, durMin: number, distK: number, fareInr: number): RouteLeg => ({
     mode, description: desc, duration: durMin, distanceKm: distK,
@@ -225,18 +293,18 @@ function buildLegs(
       leg("walk", `Walk to destination`,      3, 0.3, 0),
     ];
     return [
-      leg("cycle",  `Cycle to metro station`,                      Math.round(distKm * 0.3 * 5), distKm * 0.3, 10),
-      leg("metro",  `${metro} (2–3 stops) → ${destLabel}`,        Math.round(distKm * 0.6 * 2.5), distKm * 0.6, Math.round(distKm * 4)),
-      leg("walk",   `Walk to destination`,                         4, 0.25, 0),
+      leg("cycle",  `Cycle to ${ms.from} metro station`,           Math.round(distKm * 0.3 * 5), distKm * 0.3, 10),
+      leg("metro",  `${metro}: ${ms.from} → ${ms.to} (2–3 stops)`,Math.round(distKm * 0.6 * 2.5), distKm * 0.6, Math.round(distKm * 4)),
+      leg("walk",   `Walk to ${destLabel}`,                         4, 0.25, 0),
     ];
   }
 
   if (distKm <= 50) {
     const stops = Math.max(3, Math.round(distKm / 3));
     if (routeType === "fastest") return [
-      leg("auto",  `Auto to metro station`,                        8, 1.5, 55),
-      leg("metro", `${metro} (${stops} stops) → ${destLabel}`,    Math.round(distKm * 1.8), distKm * 0.75, Math.round(distKm * 5 + 10)),
-      leg("auto",  `Auto to destination`,                         7, 1.5, 50),
+      leg("auto",  `Auto to ${ms.from} metro station`,             8, 1.5, 55),
+      leg("metro", `${metro}: ${ms.from} → ${ms.to} (${stops} stops)`, Math.round(distKm * 1.8), distKm * 0.75, Math.round(distKm * 5 + 10)),
+      leg("auto",  `Auto to ${destLabel}`,                         7, 1.5, 50),
     ];
     if (routeType === "cheapest") return [
       leg("walk", `Walk to bus stop`,                              5, 0.4, 0),
@@ -244,9 +312,9 @@ function buildLegs(
       leg("walk", `Walk to destination`,                           5, 0.4, 0),
     ];
     return [
-      leg("walk",  `Walk to metro station`,                        7, 0.5, 0),
-      leg("metro", `${metro} (${stops} stops)`,                   Math.round(distKm * 2), distKm * 0.7, Math.round(distKm * 4 + 10)),
-      leg("bus",   `${bus} feeder (last mile)`,                   9, 1.5, 14),
+      leg("walk",  `Walk to ${ms.from} metro station`,             7, 0.5, 0),
+      leg("metro", `${metro}: ${ms.from} → ${ms.to} (${stops} stops)`, Math.round(distKm * 2), distKm * 0.7, Math.round(distKm * 4 + 10)),
+      leg("bus",   `${bus} feeder to ${destLabel}`,                9, 1.5, 14),
       leg("walk",  `Walk to destination`,                          4, 0.3, 0),
     ];
   }
@@ -254,18 +322,18 @@ function buildLegs(
   if (distKm <= 250) {
     if (routeType === "fastest") return [
       leg("cab",           `Cab to railway station`,               22, 5, 160),
-      leg("express_train", `${expressName} (${originLabel} → ${destLabel})`, Math.round(distKm / 90 * 60), distKm * 0.9, Math.round(distKm * 3.5 + 80)),
-      leg("auto",          `Auto to destination`,                  14, 2.5, 85),
+      leg("express_train", `${expressName}: ${originLabel} → ${destLabel}`, Math.round(distKm / 90 * 60), distKm * 0.9, Math.round(distKm * 3.5 + 80)),
+      leg("auto",          `Auto to ${destLabel}`,                 14, 2.5, 85),
     ];
     if (routeType === "cheapest") return [
       leg("bus",         `${bus} to railway station`,              25, 4, 25),
-      leg("local_train", `${localTrain} (${originLabel} → ${destLabel})`, Math.round(distKm / 55 * 60), distKm, Math.round(distKm * 2 + 40)),
-      leg("bus",         `City bus to destination`,               16, 3, 20),
+      leg("local_train", `${localTrain}: ${originLabel} → ${destLabel}`, Math.round(distKm / 55 * 60), distKm, Math.round(distKm * 2 + 40)),
+      leg("bus",         `City bus to ${destLabel}`,               16, 3, 20),
     ];
     return [
-      leg("metro",       `${metro} to central station`,           18, 6, 30),
-      leg("local_train", `${localTrain} (${originLabel} → ${destLabel})`, Math.round(distKm / 60 * 60), distKm, Math.round(distKm * 2.2 + 50)),
-      leg("bus",         `City bus to destination`,               13, 3, 18),
+      leg("metro",       `${metro}: ${ms.from} → ${ms.to}`,       18, 6, 30),
+      leg("local_train", `${localTrain}: ${originLabel} → ${destLabel}`, Math.round(distKm / 60 * 60), distKm, Math.round(distKm * 2.2 + 50)),
+      leg("bus",         `City bus to ${destLabel}`,               13, 3, 18),
     ];
   }
 
@@ -368,7 +436,7 @@ router.post("/routes/optimize", async (req, res) => {
   const geoms = { fastest: geomFastest, cheapest: geomCheapest, eco_friendly: geomEco };
 
   const routes = routeTypes.map(rType => {
-    const legs       = buildLegs(fromCity, toCity, distKm, rType, profile);
+    const legs       = buildLegs(fromCity, toCity, distKm, rType, profile, fromCity);
     const totalDur   = legs.reduce((s, l) => s + l.duration, 0);
     const totalDistKm = distKm * ({ fastest: 1, cheapest: 1.12, eco_friendly: 1.06 }[rType]);
     const congestion = ({ fastest: "medium", cheapest: "high", eco_friendly: "low" } as const)[rType];

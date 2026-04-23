@@ -16,27 +16,30 @@ import { formatDuration, formatDistance, formatCarbon, cn } from "@/lib/utils";
 import { useCity, useMapStyle } from "@/contexts";
 
 const routeTypeConfig = {
-  fastest:      { icon: Zap,        label: "Fastest",  color: "#3B82F6", bg: "bg-blue-50",    text: "text-blue-700",    border: "border-blue-200" },
-  cheapest:     { icon: DollarSign, label: "Cheapest", color: "#F59E0B", bg: "bg-amber-50",   text: "text-amber-700",   border: "border-amber-200" },
-  eco_friendly: { icon: Leaf,       label: "Eco",      color: "#10B981", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
+  fastest:      { icon: Zap,        label: "Fastest",  color: "#3B82F6",
+                  bg: "bg-blue-50 dark:bg-blue-950/60",       text: "text-blue-700 dark:text-blue-300",       border: "border-blue-200 dark:border-blue-800" },
+  cheapest:     { icon: DollarSign, label: "Cheapest", color: "#F59E0B",
+                  bg: "bg-amber-50 dark:bg-amber-950/60",     text: "text-amber-700 dark:text-amber-300",     border: "border-amber-200 dark:border-amber-800" },
+  eco_friendly: { icon: Leaf,       label: "Eco",      color: "#10B981",
+                  bg: "bg-emerald-50 dark:bg-emerald-950/60", text: "text-emerald-700 dark:text-emerald-300", border: "border-emerald-200 dark:border-emerald-800" },
 };
 
 type TransportMode =
   | "walk" | "cycle" | "e_scooter" | "auto" | "cab"
   | "bus" | "metro" | "local_train" | "express_train" | "flight" | "ferry";
 
-const MODE_META: Record<TransportMode, { icon: React.ElementType; label: string; color: string; bg: string }> = {
-  walk:          { icon: FootprintsIcon, label: "Walk",    color: "#6B7280", bg: "#F3F4F6" },
-  cycle:         { icon: Bike,          label: "Cycle",   color: "#10B981", bg: "#ECFDF5" },
-  e_scooter:     { icon: Bolt,          label: "Scooter", color: "#8B5CF6", bg: "#F5F3FF" },
-  auto:          { icon: Car,           label: "Auto",    color: "#F59E0B", bg: "#FFFBEB" },
-  cab:           { icon: Car,           label: "Cab",     color: "#EF4444", bg: "#FEF2F2" },
-  bus:           { icon: Bus,           label: "Bus",     color: "#3B82F6", bg: "#EFF6FF" },
-  metro:         { icon: TrainFront,    label: "Metro",   color: "#8B5CF6", bg: "#F5F3FF" },
-  local_train:   { icon: TrainFront,    label: "Train",   color: "#0EA5E9", bg: "#F0F9FF" },
-  express_train: { icon: TrainFront,    label: "Express", color: "#DC2626", bg: "#FEF2F2" },
-  flight:        { icon: Plane,         label: "Flight",  color: "#1D4ED8", bg: "#EFF6FF" },
-  ferry:         { icon: Ship,          label: "Ferry",   color: "#0D9488", bg: "#F0FDFA" },
+const MODE_META: Record<TransportMode, { icon: React.ElementType; label: string; bg: string; text: string }> = {
+  walk:          { icon: FootprintsIcon, label: "Walk",    bg: "bg-gray-100 dark:bg-gray-800",           text: "text-gray-600 dark:text-gray-300" },
+  cycle:         { icon: Bike,          label: "Cycle",   bg: "bg-emerald-50 dark:bg-emerald-950/70",   text: "text-emerald-700 dark:text-emerald-400" },
+  e_scooter:     { icon: Bolt,          label: "Scooter", bg: "bg-violet-50 dark:bg-violet-950/70",     text: "text-violet-700 dark:text-violet-400" },
+  auto:          { icon: Car,           label: "Auto",    bg: "bg-amber-50 dark:bg-amber-950/70",       text: "text-amber-700 dark:text-amber-400" },
+  cab:           { icon: Car,           label: "Cab",     bg: "bg-red-50 dark:bg-red-950/70",           text: "text-red-600 dark:text-red-400" },
+  bus:           { icon: Bus,           label: "Bus",     bg: "bg-blue-50 dark:bg-blue-950/70",         text: "text-blue-700 dark:text-blue-400" },
+  metro:         { icon: TrainFront,    label: "Metro",   bg: "bg-violet-100 dark:bg-violet-950/70",    text: "text-violet-700 dark:text-violet-300" },
+  local_train:   { icon: TrainFront,    label: "Train",   bg: "bg-sky-50 dark:bg-sky-950/70",           text: "text-sky-700 dark:text-sky-400" },
+  express_train: { icon: TrainFront,    label: "Express", bg: "bg-red-50 dark:bg-red-950/70",           text: "text-red-700 dark:text-red-400" },
+  flight:        { icon: Plane,         label: "Flight",  bg: "bg-blue-100 dark:bg-blue-950/70",        text: "text-blue-800 dark:text-blue-300" },
+  ferry:         { icon: Ship,          label: "Ferry",   bg: "bg-teal-50 dark:bg-teal-950/70",         text: "text-teal-700 dark:text-teal-400" },
 };
 
 const MAP_STYLES: { id: MapStyle; label: string; desc: string }[] = [
@@ -241,7 +244,7 @@ export default function Home() {
                       className="w-full flex items-center gap-3 p-3 text-left"
                     >
                       <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0", config.bg)}>
-                        <Icon size={16} style={{ color: config.color }} />
+                        <Icon size={16} className={config.text} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -257,7 +260,7 @@ export default function Home() {
                             return (
                               <span key={i} className="flex items-center gap-0.5">
                                 {i > 0 && <ChevronRight size={8} className="text-muted-foreground" />}
-                                <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full" style={{ background: meta.bg, color: meta.color }}>
+                                <span className={cn("inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full", meta.bg, meta.text)}>
                                   <MIcon size={9} />{meta.label}
                                 </span>
                               </span>
@@ -279,8 +282,8 @@ export default function Home() {
                           return (
                             <div key={i} className="flex items-start gap-3">
                               <div className="flex flex-col items-center pt-0.5">
-                                <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: meta.bg }}>
-                                  <MIcon size={12} style={{ color: meta.color }} />
+                                <div className={cn("w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0", meta.bg)}>
+                                  <MIcon size={12} className={meta.text} />
                                 </div>
                                 {i < legs.length - 1 && <div className="w-px flex-1 min-h-[16px] bg-border mt-1" />}
                               </div>
