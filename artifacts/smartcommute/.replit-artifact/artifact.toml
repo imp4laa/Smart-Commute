@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "SmartCommute India"
+version = "1.0.0"
+id = "artifacts/smartcommute"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24690
+
+[services.development]
+run = "pnpm --filter @workspace/smartcommute run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/smartcommute", "run", "build" ]
+publicDir = "artifacts/smartcommute/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24690"
+BASE_PATH = "/"

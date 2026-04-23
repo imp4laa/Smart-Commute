@@ -1,0 +1,103 @@
+Build a full-stack web application called "SmartCommute India" — a minimal, modern, map-first commuting platform focused on real-time transit, AI-powered route optimization, and crowdsourced traffic insights.
+
+TECH STACK:
+- Frontend: React.js (with Vite), Tailwind CSS (for minimal pastel UI)
+- Backend: Node.js with Express
+- Database: MongoDB (Mongoose)
+- Maps & Routing: Google Maps JavaScript API (primary), fallback to OpenStreetMap
+- Real-time: WebSockets (Socket.io)
+- AI/Traffic Intelligence: Integrate traffic optimization using APIs such as Google Traffic, HERE Traffic API, or TomTom Traffic (choose best available). Simulate predictive AI if needed using historical + real-time blending.
+- Auth: JWT-based authentication
+- File Uploads: Multer or Cloudinary for violation reports
+
+CORE FEATURES TO IMPLEMENT:
+
+1. MAP-FIRST UI (Google Maps-like)
+- Fullscreen interactive map as main interface
+- Minimal controls: origin, destination input fields
+- Dynamic route drawing with multiple route options
+- Show travel time, distance, and fare estimates (cab/public transport)
+- Smooth animations and real-time updates
+
+2. SMART ROUTE OPTIMIZER
+- Input: origin + destination
+- Output: best routes (fastest, cheapest, eco-friendly)
+- Consider:
+  - Traffic congestion (real-time API)
+  - Weather (optional API)
+  - Public transport delays (mock or API)
+- Show 2–3 alternative routes with color-coded lines
+
+3. REAL-TIME TRANSIT TRACKER (MVP SIMULATION OK)
+- Simulate or fetch bus/metro live positions
+- Show moving markers on map
+- Display ETA updates dynamically
+
+4. CROWDSOURCED TRAFFIC REPORTING
+- Button: “Report Issue”
+- Upload image/video + auto-capture location
+- Categories:
+  - Overspeeding
+  - Wrong-side driving
+  - No helmet / seatbelt
+- Store reports in MongoDB
+- Display reports as map markers
+
+5. CARPOOL MATCHING (BASIC VERSION)
+- Users enter route and timing
+- Match with nearby users (simple matching algorithm)
+- Display potential matches
+
+6. SAFETY FEATURES
+- SOS button
+- Share live location (mock feature)
+- Hazard alerts (based on reported data)
+
+7. ANALYTICS DASHBOARD
+- Show:
+  - Traffic density heatmap
+  - Number of violations reported
+  - Average commute time
+- Use charts (Chart.js or Recharts)
+
+UI/UX REQUIREMENTS:
+- Minimal, clean, Google Maps-inspired layout
+- Light pastel color palette:
+  - Background: #F7F9FC
+  - Primary: #A8DADC (soft blue)
+  - Secondary: #FFE5D9 (soft peach)
+  - Accent: #BDE0FE (light sky)
+- Rounded cards, subtle shadows
+- Avoid clutter — map should dominate screen
+- Floating panels for controls (top-left or bottom sheet style)
+
+PAGES:
+- Home (map + route planner)
+- Dashboard (analytics)
+- Report Page (upload violations)
+- Profile (basic user data)
+
+BONUS (IF POSSIBLE):
+- Carbon footprint calculator
+- Fare comparison (cab vs public transport)
+- Gamification (points for reporting issues)
+
+PROJECT STRUCTURE:
+- /client (React app)
+- /server (Node.js API)
+- /models (MongoDB schemas)
+- /routes (API endpoints)
+- /components (UI components)
+- /services (API + AI logic)
+
+DELIVERABLE:
+A working MVP where users can:
+- Enter a route and see optimized paths on a dynamic map
+- View simulated or real-time traffic
+- Report violations
+- Experience a smooth, minimal UI
+
+IMPORTANT:
+- Prioritize clean UI and smooth map interactions over feature overload
+- Use mock data where APIs are unavailable
+- Keep code modular and scalable

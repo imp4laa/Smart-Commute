@@ -3,13 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SmartCommute India API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: routes
+    description: Route planning and optimization
+  - name: reports
+    description: Traffic violation reports
+  - name: carpool
+    description: Carpool matching
+  - name: analytics
+    description: Traffic analytics and dashboard
+  - name: transit
+    description: Real-time transit tracking
+  - name: auth
+    description: Authentication
+
 paths:
   /healthz:
     get:
@@ -24,6 +37,261 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /routes/optimize:
+    post:
+      operationId: optimizeRoute
+      tags: [routes]
+      summary: Get optimized routes between two points
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteRequest"
+      responses:
+        "200":
+          description: Optimized route options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteResponse"
+
+  /reports:
+    get:
+      operationId: getReports
+      tags: [reports]
+      summary: Get all traffic violation reports
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [overspeeding, wrong_side, no_helmet, no_seatbelt, other]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+    post:
+      operationId: createReport
+      tags: [reports]
+      summary: Submit a traffic violation report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportBody"
+      responses:
+        "201":
+          description: Report created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get a single report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /carpool:
+    get:
+      operationId: getCarpoolListings
+      tags: [carpool]
+      summary: Get all carpool listings
+      parameters:
+        - name: origin
+          in: query
+          schema:
+            type: string
+        - name: destination
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of carpool listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CarpoolListing"
+    post:
+      operationId: createCarpoolListing
+      tags: [carpool]
+      summary: Create a new carpool listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCarpoolBody"
+      responses:
+        "201":
+          description: Carpool listing created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CarpoolListing"
+
+  /carpool/matches:
+    post:
+      operationId: findCarpoolMatches
+      tags: [carpool]
+      summary: Find carpool matches for a route
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CarpoolMatchRequest"
+      responses:
+        "200":
+          description: List of matched carpool listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CarpoolListing"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get analytics summary for the dashboard
+      responses:
+        "200":
+          description: Analytics summary data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/traffic-heatmap:
+    get:
+      operationId: getTrafficHeatmap
+      tags: [analytics]
+      summary: Get traffic density heatmap data
+      responses:
+        "200":
+          description: Heatmap data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeatmapPoint"
+
+  /analytics/reports-by-category:
+    get:
+      operationId: getReportsByCategory
+      tags: [analytics]
+      summary: Get violations count grouped by category
+      responses:
+        "200":
+          description: Reports grouped by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryCount"
+
+  /analytics/commute-trends:
+    get:
+      operationId: getCommuteTrends
+      tags: [analytics]
+      summary: Get average commute time trends over the last 7 days
+      responses:
+        "200":
+          description: Commute trend data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommuteTrend"
+
+  /transit/vehicles:
+    get:
+      operationId: getTransitVehicles
+      tags: [transit]
+      summary: Get simulated real-time positions of transit vehicles
+      responses:
+        "200":
+          description: Transit vehicle positions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransitVehicle"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +302,420 @@ components:
       required:
         - status
 
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        points:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - points
+        - createdAt
+
+    Coordinates:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - lat
+        - lng
+
+    RouteRequest:
+      type: object
+      properties:
+        origin:
+          type: string
+          description: Origin address or place name
+        destination:
+          type: string
+          description: Destination address or place name
+        originCoords:
+          $ref: "#/components/schemas/Coordinates"
+        destinationCoords:
+          $ref: "#/components/schemas/Coordinates"
+        preferences:
+          type: array
+          items:
+            type: string
+            enum: [fastest, cheapest, eco_friendly]
+      required:
+        - origin
+        - destination
+
+    RouteOption:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [fastest, cheapest, eco_friendly]
+        duration:
+          type: integer
+          description: Duration in minutes
+        distance:
+          type: number
+          description: Distance in km
+        fare:
+          type: object
+          properties:
+            cab:
+              type: number
+            public:
+              type: number
+        congestion:
+          type: string
+          enum: [low, medium, high]
+        waypoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/Coordinates"
+        carbonFootprint:
+          type: number
+          description: CO2 in grams
+        description:
+          type: string
+      required:
+        - id
+        - type
+        - duration
+        - distance
+        - fare
+        - congestion
+        - waypoints
+        - carbonFootprint
+        - description
+
+    RouteResponse:
+      type: object
+      properties:
+        origin:
+          type: string
+        destination:
+          type: string
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/RouteOption"
+        weather:
+          type: string
+          description: Current weather condition
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - origin
+        - destination
+        - routes
+        - weather
+        - timestamp
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+          enum: [overspeeding, wrong_side, no_helmet, no_seatbelt, other]
+        description:
+          type: string
+        location:
+          $ref: "#/components/schemas/Coordinates"
+        address:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        reportedBy:
+          type: string
+        status:
+          type: string
+          enum: [pending, verified, resolved]
+        upvotes:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - category
+        - description
+        - location
+        - address
+        - reportedBy
+        - status
+        - upvotes
+        - createdAt
+
+    CreateReportBody:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [overspeeding, wrong_side, no_helmet, no_seatbelt, other]
+        description:
+          type: string
+        location:
+          $ref: "#/components/schemas/Coordinates"
+        address:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+      required:
+        - category
+        - description
+        - location
+        - address
+
+    CarpoolListing:
+      type: object
+      properties:
+        id:
+          type: string
+        driverName:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        originCoords:
+          $ref: "#/components/schemas/Coordinates"
+        destinationCoords:
+          $ref: "#/components/schemas/Coordinates"
+        departureTime:
+          type: string
+          format: date-time
+        seatsAvailable:
+          type: integer
+        pricePerSeat:
+          type: number
+        gender:
+          type: string
+          enum: [any, female_only]
+        contact:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - driverName
+        - origin
+        - destination
+        - originCoords
+        - destinationCoords
+        - departureTime
+        - seatsAvailable
+        - pricePerSeat
+        - gender
+        - contact
+        - createdAt
+
+    CreateCarpoolBody:
+      type: object
+      properties:
+        driverName:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        originCoords:
+          $ref: "#/components/schemas/Coordinates"
+        destinationCoords:
+          $ref: "#/components/schemas/Coordinates"
+        departureTime:
+          type: string
+          format: date-time
+        seatsAvailable:
+          type: integer
+        pricePerSeat:
+          type: number
+        gender:
+          type: string
+          enum: [any, female_only]
+        contact:
+          type: string
+      required:
+        - driverName
+        - origin
+        - destination
+        - originCoords
+        - destinationCoords
+        - departureTime
+        - seatsAvailable
+        - pricePerSeat
+        - gender
+        - contact
+
+    CarpoolMatchRequest:
+      type: object
+      properties:
+        origin:
+          type: string
+        destination:
+          type: string
+        departureTime:
+          type: string
+          format: date-time
+      required:
+        - origin
+        - destination
+        - departureTime
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        totalReports:
+          type: integer
+        pendingReports:
+          type: integer
+        resolvedReports:
+          type: integer
+        totalCarpoolListings:
+          type: integer
+        avgCommuteTime:
+          type: number
+          description: Average commute time in minutes
+        activeVehicles:
+          type: integer
+        topViolation:
+          type: string
+        carbonSaved:
+          type: number
+          description: Total CO2 saved via carpool in kg
+      required:
+        - totalReports
+        - pendingReports
+        - resolvedReports
+        - totalCarpoolListings
+        - avgCommuteTime
+        - activeVehicles
+        - topViolation
+        - carbonSaved
+
+    HeatmapPoint:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        intensity:
+          type: number
+          description: Traffic density 0.0 to 1.0
+      required:
+        - lat
+        - lng
+        - intensity
+
+    CategoryCount:
+      type: object
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+        label:
+          type: string
+      required:
+        - category
+        - count
+        - label
+
+    CommuteTrend:
+      type: object
+      properties:
+        date:
+          type: string
+        avgMinutes:
+          type: number
+        day:
+          type: string
+      required:
+        - date
+        - avgMinutes
+        - day
+
+    TransitVehicle:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [bus, metro, auto]
+        route:
+          type: string
+        location:
+          $ref: "#/components/schemas/Coordinates"
+        speed:
+          type: number
+        occupancy:
+          type: string
+          enum: [low, medium, high]
+        nextStop:
+          type: string
+        etaMinutes:
+          type: integer
+      required:
+        - id
+        - type
+        - route
+        - location
+        - speed
+        - occupancy
+        - nextStop
+        - etaMinutes
